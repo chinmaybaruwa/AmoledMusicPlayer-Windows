@@ -11,13 +11,18 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Generate Windows project files
         shell: bash
@@ -27,7 +32,7 @@ jobs:
 
       - name: Build standalone Windows app
         shell: bash
-        run: ./gradlew createDistributable --no-daemon
+        run: gradle createDistributable --no-daemon
 
       - name: Package Windows ZIP
         shell: pwsh

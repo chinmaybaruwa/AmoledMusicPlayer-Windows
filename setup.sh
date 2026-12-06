@@ -117,7 +117,7 @@ enum class SortOption(val label: String) {
     RECENT("Recently Added")
 }
 
-object RepeatMode {
+object PlaybackRepeatMode {
     const val OFF = 0
     const val ONE = 1
     const val ALL = 2
@@ -139,7 +139,7 @@ data class RemotePlaybackState(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val shuffleEnabled: Boolean = false,
-    val repeatMode: Int = RepeatMode.ALL
+    val repeatMode: Int = PlaybackRepeatMode.ALL
 )
 
 data class PortablePlaylist(
@@ -160,7 +160,7 @@ data class LanPacket(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val shuffleEnabled: Boolean = false,
-    val repeatMode: Int = RepeatMode.ALL,
+    val repeatMode: Int = PlaybackRepeatMode.ALL,
     val favoriteKeys: List<String> = emptyList(),
     val playlists: List<PortablePlaylist> = emptyList()
 )
@@ -456,7 +456,6 @@ class DesktopAudioPlayer {
                     Platform.startup { latch.countDown() }
                     latch.await(3, TimeUnit.SECONDS)
                 } catch (_: IllegalStateException) {
-                    // Already initialized
                 }
                 fxInitialized = true
             }
@@ -475,7 +474,7 @@ class DesktopAudioPlayer {
     var totalDurationMs by mutableLongStateOf(0L)
         private set
     var shuffleEnabled by mutableStateOf(false)
-    var repeatMode by mutableIntStateOf(RepeatMode.ALL)
+    var repeatMode by mutableIntStateOf(PlaybackRepeatMode.ALL)
     var volume by mutableFloatStateOf(StorageHelper.getSavedVolume())
         private set
     var isMuted by mutableStateOf(false)
@@ -544,11 +543,11 @@ class DesktopAudioPlayer {
                         return@setOnEndOfMedia
                     }
                     when (repeatMode) {
-                        RepeatMode.ONE -> {
+                        PlaybackRepeatMode.ONE -> {
                             mp.seek(Duration.ZERO)
                             mp.play()
                         }
-                        RepeatMode.ALL -> {
+                        PlaybackRepeatMode.ALL -> {
                             if (shuffleEnabled && queue.size > 1) {
                                 val nextIdx = (queue.indices.filter { it != currentIndex }).random()
                                 playAtIndex(nextIdx, 0L)
@@ -954,7 +953,7 @@ package com.amoled.musicplayer.desktop
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode as AnimRepeatMode
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -1110,7 +1109,6 @@ fun DesktopMusicPlayerApp(
     var favorites by remember { mutableStateOf(StorageHelper.getFavorites()) }
     var playlists by remember { mutableStateOf(StorageHelper.getPlaylists()) }
 
-    // Navigation: 0 = All Songs, 1 = Favorites, 2 = Specific Playlist
     var selectedSection by remember { mutableIntStateOf(0) }
     var selectedPlaylistId by remember { mutableStateOf<String?>(null) }
 
@@ -1288,7 +1286,6 @@ fun DesktopMusicPlayerApp(
         onDispose { lanSyncManager.stop() }
     }
 
-    // Load tracks when folder changes
     LaunchedEffect(folderPath) {
         val path = folderPath ?: return@LaunchedEffect
         isLoadingSongs = true
@@ -1296,7 +1293,6 @@ fun DesktopMusicPlayerApp(
         isLoadingSongs = false
     }
 
-    // Local playback position + Sleep Timer ticker
     LaunchedEffect(sleepRemainingSec) {
         while (true) {
             audioPlayer.pollPosition()
@@ -1313,7 +1309,6 @@ fun DesktopMusicPlayerApp(
         }
     }
 
-    // Remote state polling + background library sync with Android Phone
     val activeRemoteDevice = lanSyncManager.activeTargetDevice
     val remotePlaybackState = lanSyncManager.remotePlaybackState
 
@@ -1479,7 +1474,6 @@ fun DesktopMusicPlayerApp(
 
     Box(modifier = Modifier.fillMaxSize().background(AmoledBlack)) {
         if (folderPath == null) {
-            // First-launch single-folder picker
             Column(
                 modifier = Modifier.fillMaxSize().padding(48.dp),
                 verticalArrangement = Arrangement.Center,
@@ -1521,7 +1515,6 @@ fun DesktopMusicPlayerApp(
             }
         } else {
             Column(modifier = Modifier.fillMaxSize()) {
-                // Top Workspace: Left Sidebar + Center Main Area + Optional Right Panel
                 Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     // 1. Left Navigation Sidebar
                     Column(
@@ -1531,7 +1524,6 @@ fun DesktopMusicPlayerApp(
                             .background(SidebarDark)
                             .padding(16.dp)
                     ) {
-                        // Folder Card
                         Surface(
                             color = CardElevated,
                             shape = RoundedCornerShape(10.dp),
@@ -1639,7 +1631,6 @@ fun DesktopMusicPlayerApp(
                             }
                         }
 
-                        // Wi-Fi Link Status Pill
                         Surface(
                             color = CardElevated,
                             shape = RoundedCornerShape(10.dp),
@@ -1684,7 +1675,7 @@ fun DesktopMusicPlayerApp(
                         }
                     }
 
-                    // 2. Center Main View (Expanded Live Cover Stage OR Tracklist)
+                    // 2. Center Main View
                     Box(modifier = Modifier.weight(1f).fillMaxHeight().background(AmoledBlack)) {
                         if (isStageExpanded && displaySong != null) {
                             ExpandedCoverStage(
@@ -1717,7 +1708,6 @@ fun DesktopMusicPlayerApp(
                             }
 
                             Column(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
-                                // Top Header & Search Bar
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -1931,7 +1921,7 @@ fun DesktopMusicPlayerApp(
                         }
                     }
 
-                    // 3. Right Collapsible Panel (Queue OR Connect to a Device)
+                    // 3. Right Collapsible Panel
                     if (rightPanelMode != RightPanelMode.NONE) {
                         Column(
                             modifier = Modifier
@@ -2104,7 +2094,6 @@ fun DesktopMusicPlayerApp(
                         modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Left: Song Info + Expand Cover Art
                         Row(
                             modifier = Modifier.weight(0.28f),
                             verticalAlignment = Alignment.CenterVertically
@@ -2153,7 +2142,6 @@ fun DesktopMusicPlayerApp(
                             }
                         }
 
-                        // Center: Transport Controls + Thin Spotify Seek Bar
                         Column(
                             modifier = Modifier.weight(0.44f),
                             horizontalAlignment = Alignment.CenterHorizontally
@@ -2210,20 +2198,20 @@ fun DesktopMusicPlayerApp(
                                 }
                                 IconButton(onClick = {
                                     val nextMode = when (audioPlayer.repeatMode) {
-                                        RepeatMode.OFF -> RepeatMode.ALL
-                                        RepeatMode.ALL -> RepeatMode.ONE
-                                        else -> RepeatMode.OFF
+                                        PlaybackRepeatMode.OFF -> PlaybackRepeatMode.ALL
+                                        PlaybackRepeatMode.ALL -> PlaybackRepeatMode.ONE
+                                        else -> PlaybackRepeatMode.OFF
                                     }
                                     audioPlayer.repeatMode = nextMode
                                     val msg = when (nextMode) {
-                                        RepeatMode.ONE -> "Repeat: Current Song"
-                                        RepeatMode.ALL -> "Repeat: All Songs"
+                                        PlaybackRepeatMode.ONE -> "Repeat: Current Song"
+                                        PlaybackRepeatMode.ALL -> "Repeat: All Songs"
                                         else -> "Repeat: Off"
                                     }
                                     showToast(msg)
                                 }, modifier = Modifier.size(34.dp)) {
-                                    val icon = if (audioPlayer.repeatMode == RepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat
-                                    val tint = if (audioPlayer.repeatMode == RepeatMode.OFF) TextSecondary else SpotifyGreen
+                                    val icon = if (audioPlayer.repeatMode == PlaybackRepeatMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat
+                                    val tint = if (audioPlayer.repeatMode == PlaybackRepeatMode.OFF) TextSecondary else SpotifyGreen
                                     Icon(icon, contentDescription = "Repeat", tint = tint, modifier = Modifier.size(20.dp))
                                 }
                             }
@@ -2253,7 +2241,6 @@ fun DesktopMusicPlayerApp(
                             }
                         }
 
-                        // Right: Expand Stage, Sleep Timer, Queue, Devices, Volume
                         Row(
                             modifier = Modifier.weight(0.28f),
                             horizontalArrangement = Arrangement.End,
@@ -2320,7 +2307,6 @@ fun DesktopMusicPlayerApp(
             }
         }
 
-        // Floating Action Confirmation Pill
         AnimatedVisibility(
             visible = toastMessage != null,
             enter = fadeIn(tween(150)),
@@ -2342,7 +2328,6 @@ fun DesktopMusicPlayerApp(
         }
     }
 
-    // Sleep Timer Dialog
     if (showSleepDialog) {
         AlertDialog(
             onDismissRequest = { showSleepDialog = false },
@@ -2384,7 +2369,6 @@ fun DesktopMusicPlayerApp(
         )
     }
 
-    // Create Playlist Dialog
     if (showCreatePlaylistDialog) {
         var newName by remember { mutableStateOf("") }
         AlertDialog(
@@ -2415,7 +2399,6 @@ fun DesktopMusicPlayerApp(
         )
     }
 
-    // Add Song to Playlist Dialog
     songForPlaylistDialog?.let { targetSong ->
         AlertDialog(
             onDismissRequest = { songForPlaylistDialog = null },
@@ -2502,7 +2485,7 @@ fun ExpandedCoverStage(
     val driftPhase by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(7000, easing = FastOutSlowInEasing), AnimRepeatMode.Reverse)
+        animationSpec = infiniteRepeatable(tween(7000, easing = FastOutSlowInEasing), RepeatMode.Reverse)
     )
     val playMotionScale by animateFloatAsState(if (isPlaying) 1f else 0f, tween(600))
 
@@ -2670,3 +2653,6 @@ fun formatDuration(ms: Long): String {
     val seconds = TimeUnit.MILLISECONDS.toSeconds(ms) % 60
     return String.format("%d:%02d", minutes, seconds)
 }
+EOF
+
+echo "Windows Desktop Project ready!"

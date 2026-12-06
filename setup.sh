@@ -954,7 +954,7 @@ package com.amoled.musicplayer.desktop
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.RepeatMode as AnimRepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -2502,7 +2502,7 @@ fun ExpandedCoverStage(
     val driftPhase by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(7000, easing = FastOutSlowInEasing), RepeatMode.Reverse)
+        animationSpec = infiniteRepeatable(tween(7000, easing = FastOutSlowInEasing), AnimRepeatMode.Reverse)
     )
     val playMotionScale by animateFloatAsState(if (isPlaying) 1f else 0f, tween(600))
 
@@ -2670,9 +2670,3 @@ fun formatDuration(ms: Long): String {
     val seconds = TimeUnit.MILLISECONDS.toSeconds(ms) % 60
     return String.format("%d:%02d", minutes, seconds)
 }
-EOF
-
-echo "Generating Gradle Wrapper..."
-gradle wrapper --gradle-version 8.9
-chmod +x gradlew
-echo "Windows Desktop Project ready!"
